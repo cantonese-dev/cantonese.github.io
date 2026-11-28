@@ -98,7 +98,7 @@ curl 127.0.0.1:8888/v1/audio/speech \
       <div class="section-head">
         <h2>Try it</h2>
         <p>This page talks to <em>your</em> server, straight from the browser. Nothing is sent anywhere else.
-          Endpoint: <code id="endpoint-label">http://127.0.0.1:8888/v1/audio/speech</code>
+          Endpoint: <code id="endpoint-label">not set</code>
           <button class="link-btn" type="button" data-open-settings>change</button></p>
       </div>
 
@@ -410,7 +410,8 @@ body as UTF-8.</code></pre>
     <p class="muted">Where the playground sends requests. Saved in this browser only.</p>
 
     <label class="field-label" for="set-endpoint">API endpoint</label>
-    <input id="set-endpoint" name="endpoint" type="url" inputmode="url" spellcheck="false" autocomplete="off" placeholder="http://127.0.0.1:8888/v1/audio/speech" required>
+    <input id="set-endpoint" name="endpoint" type="url" inputmode="url" spellcheck="false" autocomplete="off" placeholder="http://127.0.0.1:8888/v1/audio/speech">
+    <p class="suggest">Local server: <button class="chip" type="button" id="btn-local" title="Use this address">http://127.0.0.1:8888/v1/audio/speech</button></p>
     <p class="muted">The speech URL of your server, or of a gateway in front of it.</p>
 
     <div class="grid2">
@@ -451,7 +452,7 @@ body as UTF-8.</code></pre>
     </div>
 
     <div class="dlg-foot">
-      <button class="link-btn" type="button" id="btn-reset">Reset to defaults</button>
+      <button class="link-btn" type="button" id="btn-reset">Clear</button>
       <span class="spacer"></span>
       <button class="btn" type="button" data-close>Cancel</button>
       <button class="btn btn-primary" type="submit">Save</button>

@@ -7,7 +7,7 @@ const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 // ───────────────────────────── settings
 
 const DEFAULTS = {
-  endpoint: 'http://127.0.0.1:8888/v1/audio/speech',
+  endpoint: '', // none until the user says where their server is
   apiKey: '',
   model: '',
   format: 'mp3',
@@ -105,6 +105,7 @@ function unreachableReason(endpoint) {
 
 // { ok, label, detail, voices[] }
 async function probe(s = settings) {
+  if (!s.endpoint) return { ok: false, unset: true, label: 'offline', detail: 'No API endpoint yet: set it in Settings.' };
   const base = apiBase(s.endpoint);
   try {
     const { res, data } = await fetchJson(base + '/models', s);
@@ -129,14 +130,14 @@ async function probe(s = settings) {
 }
 
 async function refreshConnection() {
-  $('endpoint-label').textContent = settings.endpoint;
+  $('endpoint-label').textContent = settings.endpoint || 'not set';
   const conn = $('conn');
   conn.className = 'conn';
   $('conn-text').textContent = 'checking';
   const state = await probe();
   conn.className = 'conn ' + (state.ok ? 'ok' : 'bad');
   $('conn-text').textContent = state.label.length > 28 ? state.label.slice(0, 27) + '…' : state.label;
-  conn.title = state.ok ? `Connected to ${settings.endpoint}` : `Cannot reach ${settings.endpoint}`;
+  conn.title = state.ok ? `Connected to ${settings.endpoint}` : state.unset ? 'No API endpoint set' : `Cannot reach ${settings.endpoint}`;
   $('offline').hidden = state.ok;
   $('offline-detail').textContent = state.ok ? '' : state.detail;
 
@@ -169,7 +170,7 @@ function fillSettingsForm(s) {
 
 function readSettingsForm() {
   return {
-    endpoint: form.endpoint.value.trim() || DEFAULTS.endpoint,
+    endpoint: form.endpoint.value.trim(),
     apiKey: form.apiKey.value.trim(),
     model: form.model.value.trim(),
     format: form.format.value,
@@ -192,6 +193,11 @@ dlg.addEventListener('click', (e) => {
 });
 
 $('btn-reset').addEventListener('click', () => fillSettingsForm(DEFAULTS));
+// the usual local address, one click instead of typing it
+$('btn-local').addEventListener('click', (e) => {
+  form.endpoint.value = e.currentTarget.textContent;
+  form.endpoint.focus();
+});
 
 $('btn-test').addEventListener('click', async () => {
   const out = $('test-result');
@@ -206,7 +212,7 @@ form.addEventListener('submit', (e) => {
   e.preventDefault();
   const next = readSettingsForm();
   try {
-    new URL(next.endpoint);
+    if (next.endpoint) new URL(next.endpoint);
   } catch {
     $('test-result').className = 'status bad';
     $('test-result').textContent = 'The endpoint is not a valid URL.';
@@ -307,7 +313,7 @@ function buildRequest() {
 const shq = (s) => "'" + String(s).replace(/'/g, "'\\''") + "'";
 
 function asCurl({ fields, file }) {
-  const lines = [`curl ${shq(settings.endpoint)}`];
+  const lines = [`curl ${shq(settings.endpoint || $('set-endpoint').placeholder)}`];
   if (settings.apiKey) lines.push('  -H "Authorization: Bearer $API_KEY"');
   if (file) {
     for (const [k, v] of Object.entries(fields)) lines.push(`  -F ${shq(k + '=' + v)}`);
@@ -410,6 +416,11 @@ function streamingPlayer(audio) {
 }
 
 async function generate() {
+  if (!settings.endpoint) {
+    setStatus('Set the API endpoint in Settings first.', 'bad');
+    openSettings();
+    return;
+  }
   let request;
   try {
     request = buildRequest();
